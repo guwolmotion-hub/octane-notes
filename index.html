@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Octane 재질 & 렌더세팅 수업노트</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --grad1: #f7971e;
+      --grad2: #e85d04;
+      --grad3: #ff6b6b;
+      --grad4: #ffd700;
+      --accent: #ffd700;
+      --card-bg: #ffffff;
+      --body-bg: #fff8f0;
+      --text-dark: #1a1208;
+      --text-mid: #5a4a2a;
+      --text-light: #aa8855;
+      --shadow: 0 8px 32px rgba(247,151,30,0.13);
+      --shadow-hover: 0 20px 60px rgba(247,151,30,0.28);
+      --radius: 20px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--body-bg);
+      color: var(--text-dark);
+      overflow-x: hidden;
+    }
+
+    /* ── RIPPLE ── */
+    .ripple-container { position: relative; overflow: hidden; cursor: pointer; }
+    .ripple {
+      position: absolute; border-radius: 50%;
+      transform: scale(0); animation: rippleAnim 0.6s linear;
+      background: rgba(255,255,255,0.35); pointer-events: none;
+    }
+    @keyframes rippleAnim { to { transform: scale(4); opacity: 0; } }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, #f7971e 0%, #e85d04 45%, #ff4757 100%);
+      min-height: 340px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 60px 24px 80px;
+      position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .hero-badge {
+      background: rgba(255,255,255,0.2); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.3); color: #fff;
+      padding: 6px 20px; border-radius: 50px;
+      font-size: 13px; font-weight: 500; margin-bottom: 20px; letter-spacing: 1px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 6vw, 3.8rem); font-weight: 900; color: #fff;
+      line-height: 1.15; text-shadow: 0 4px 20px rgba(0,0,0,0.2); margin-bottom: 16px;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p { color: rgba(255,255,255,0.88); font-size: clamp(14px,2.5vw,17px); font-weight:300; max-width:560px; }
+    .hero-wave { position: absolute; bottom: -2px; left: 0; right: 0; }
+
+    /* ── NAV ── */
+    .nav-wrap {
+      background: #fff; box-shadow: 0 2px 20px rgba(247,151,30,0.12);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav {
+      max-width: 1100px; margin: 0 auto; display: flex; gap: 0;
+      overflow-x: auto; scrollbar-width: none; padding: 0 16px;
+    }
+    .nav::-webkit-scrollbar { display: none; }
+    .nav a {
+      display: flex; align-items: center; gap: 6px;
+      padding: 14px 16px; font-size: 13px; font-weight: 500; color: var(--text-mid);
+      text-decoration: none; white-space: nowrap;
+      border-bottom: 3px solid transparent; transition: all 0.2s;
+    }
+    .nav a:hover { color: var(--grad2); border-bottom-color: var(--grad2); background: rgba(247,151,30,0.05); }
+
+    /* ── MAIN ── */
+    .main { max-width: 1100px; margin: 0 auto; padding: 48px 20px 80px; }
+
+    /* ── SECTION HEADER ── */
+    .section-header {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 28px; margin-top: 56px;
+    }
+    .section-header:first-child { margin-top: 0; }
+    .section-num {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 18px; font-weight: 900; flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(247,151,30,0.4);
+    }
+    .section-title { font-size: clamp(18px,3vw,24px); font-weight: 700; color: var(--text-dark); }
+    .section-title small { display: block; font-size: 13px; font-weight: 400; color: var(--text-light); margin-top: 2px; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card-bg); border-radius: var(--radius);
+      padding: 28px 30px; box-shadow: var(--shadow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease; margin-bottom: 16px;
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+
+    /* ── GRID ── */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+
+    /* ── KBD ── */
+    kbd, .kbd {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+      background: #fff; color: var(--grad2);
+      border: 1.5px solid rgba(247,151,30,0.35);
+      border-radius: 7px; padding: 3px 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08), 0 1px 0 rgba(0,0,0,0.1);
+      transition: all 0.3s; white-space: nowrap;
+    }
+
+    /* ── FLOAT VISUAL ── */
+    .float-bar-wrap {
+      background: #fff; border-radius: var(--radius); padding: 28px 30px;
+      box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+    .float-bar-title { font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+    .float-bar {
+      height: 36px; border-radius: 50px;
+      background: linear-gradient(90deg, #000 0%, #444 30%, #888 60%, #ccc 80%, #fff 100%);
+      position: relative; border: 2px solid rgba(0,0,0,0.1);
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .float-markers { display: flex; justify-content: space-between; margin-top: 10px; padding: 0 4px; }
+    .float-markers span { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--text-mid); }
+    .float-descs { display: flex; justify-content: space-between; margin-top: 6px; padding: 0 4px; }
+    .float-descs span { font-size: 12px; color: var(--text-light); }
+    .node-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+    .node-pill {
+      background: linear-gradient(135deg, #fff5e6, #ffe0b2);
+      border: 1.5px solid rgba(247,151,30,0.3); border-radius: 12px;
+      padding: 12px 18px; font-size: 13px; font-weight: 600;
+      color: var(--text-mid); flex: 1 1 200px;
+      transition: all 0.25s; cursor: pointer;
+    }
+    .node-pill:hover {
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      color: #fff; border-color: transparent;
+      transform: translateY(-3px); box-shadow: 0 10px 28px rgba(247,151,30,0.3);
+    }
+    .node-pill strong { display: block; font-size: 12px; opacity: 0.7; margin-bottom: 3px; font-family:'JetBrains Mono',monospace; }
+
+    /* ── MATERIAL PROP ── */
+    .prop-list { display: flex; flex-direction: column; gap: 10px; }
+    .prop-item {
+      display: flex; gap: 14px; align-items: flex-start;
+      padding: 14px 18px; border-radius: 14px;
+      background: #fff9f0; border-left: 4px solid var(--grad1);
+      transition: all 0.25s; cursor: pointer;
+    }
+    .prop-item:hover { background: #fff3e0; transform: translateX(6px); box-shadow: 0 4px 16px rgba(247,151,30,0.15); }
+    .prop-name {
+      min-width: 130px; font-family: 'JetBrains Mono', monospace;
+      font-size: 13px; font-weight: 700; color: var(--grad2); flex-shrink: 0;
+    }
+    .prop-desc { font-size: 13px; color: var(--text-mid); line-height: 1.7; }
+    .prop-desc .sub {
+      margin-top: 6px; padding-left: 14px;
+      border-left: 2px solid rgba(247,151,30,0.2);
+      font-size: 12px; color: var(--text-light); line-height: 1.8;
+    }
+
+    /* ── MATERIAL TYPE CARDS ── */
+    .mat-card {
+      border-radius: 18px; padding: 24px 26px;
+      transition: all 0.3s; cursor: pointer; position: relative; overflow: hidden;
+    }
+    .mat-card:hover { transform: translateY(-6px); box-shadow: 0 20px 50px rgba(0,0,0,0.15); }
+    .mat-card::after {
+      content: attr(data-icon);
+      position: absolute; right: 16px; bottom: 12px;
+      font-size: 52px; opacity: 0.12;
+    }
+    .mat-card h4 { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+    .mat-card .mat-sub { font-size: 12px; opacity: 0.75; margin-bottom: 14px; }
+    .mat-card ul { padding-left: 16px; }
+    .mat-card li { font-size: 13px; line-height: 2; }
+    .mat-diffuse  { background: linear-gradient(135deg, #f5f5f5, #e8e8e8); color: #333; border: 2px solid #ddd; }
+    .mat-glossy   { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+    .mat-metallic { background: linear-gradient(135deg, #bdc3c7, #2c3e50); color: #fff; }
+    .mat-specular { background: linear-gradient(135deg, #a8edea, #fed6e3); color: #2c3e50; }
+
+    /* ── RENDER MODE CARDS ── */
+    .render-mode-card {
+      border-radius: 18px; padding: 26px 28px;
+      transition: all 0.3s; cursor: pointer; overflow: hidden; position: relative;
+    }
+    .render-mode-card:hover { transform: translateY(-6px); box-shadow: 0 20px 50px rgba(0,0,0,0.18); }
+    .render-mode-card::before {
+      content: ''; position: absolute; top: -30px; right: -30px;
+      width: 120px; height: 120px; border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+    }
+    .rm-dl   { background: linear-gradient(135deg, #f7971e, #ffd200); color: #1a1208; }
+    .rm-pt   { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+    .rm-pmc  { background: linear-gradient(135deg, #11998e, #38ef7d); color: #fff; }
+    .rm-photon { background: linear-gradient(135deg, #fc4a1a, #f7b733); color: #fff; }
+    .rm-badge {
+      display: inline-block; font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; font-weight: 700; padding: 3px 10px;
+      background: rgba(0,0,0,0.15); border-radius: 50px; margin-bottom: 10px; letter-spacing: 1px;
+    }
+    .rm-name { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+    .rm-sub { font-size: 12px; opacity: 0.75; margin-bottom: 16px; }
+    .rm-pros, .rm-cons { font-size: 13px; line-height: 1.9; }
+    .rm-pros strong, .rm-cons strong { display: block; font-size: 11px; letter-spacing: 1px; opacity: 0.7; margin-bottom: 3px; text-transform: uppercase; }
+    .rm-depth-list { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.2); }
+    .rm-depth-list li { font-size: 12px; line-height: 1.9; list-style: none; padding-left: 0; }
+    .rm-depth-list li::before { content: '▸ '; opacity: 0.6; }
+
+    /* ── SAMPLE TABLE ── */
+    .sample-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+    .sample-table th {
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      color: #fff; padding: 12px 16px; font-size: 13px; font-weight: 700; text-align: left;
+    }
+    .sample-table th:first-child { border-radius: 10px 0 0 0; }
+    .sample-table th:last-child { border-radius: 0 10px 0 0; }
+    .sample-table td { padding: 12px 16px; font-size: 13px; border-bottom: 1px solid #f5e8d5; }
+    .sample-table tr:hover td { background: #fff8f0; }
+    .sample-table tr:last-child td { border-bottom: none; }
+    .sample-table td:first-child { font-weight: 700; color: var(--grad2); font-family: 'JetBrains Mono', monospace; }
+    .sample-nums { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sample-num {
+      background: #f5e8d5; border-radius: 8px; padding: 4px 12px;
+      font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--text-mid);
+      transition: all 0.2s; cursor: pointer;
+    }
+    .sample-num:hover { background: var(--grad1); color: #fff; transform: scale(1.08); }
+
+    /* ── HIGHLIGHT / INFO / TIP ── */
+    .highlight-box {
+      background: linear-gradient(135deg, #fff9e6, #fff3cc);
+      border: 2px solid var(--accent); border-radius: 16px; padding: 22px 26px;
+      position: relative; overflow: hidden;
+    }
+    .highlight-box::before { content: '⚡'; position: absolute; right: 20px; top: 16px; font-size: 40px; opacity: 0.12; }
+    .highlight-box h4 { font-size: 15px; font-weight: 700; color: #7a5c00; margin-bottom: 10px; }
+    .highlight-box p, .highlight-box li { font-size: 14px; color: #8a6500; line-height: 1.85; }
+    .highlight-box ul { padding-left: 18px; }
+
+    .warn-box {
+      background: linear-gradient(135deg, #fff0f0, #ffe0e0);
+      border: 2px solid #ffaaaa; border-radius: 16px; padding: 20px 24px; margin-top: 14px;
+    }
+    .warn-box h4 { font-size: 14px; font-weight: 700; color: #c0392b; margin-bottom: 8px; }
+    .warn-box p { font-size: 13px; color: #922b21; line-height: 1.8; }
+
+    .tip-box {
+      background: linear-gradient(135deg, #eafaf1, #d5f5e3);
+      border: 1.5px solid rgba(39,174,96,0.3);
+      border-radius: 16px; padding: 20px 24px; margin-top: 14px;
+    }
+    .tip-box h4 { font-size: 14px; font-weight: 700; color: #1e8449; margin-bottom: 8px; }
+    .tip-box p, .tip-box li { font-size: 13px; color: #196f3d; line-height: 1.8; }
+
+    .info-box {
+      background: linear-gradient(135deg, #e8f4fd, #dceefb);
+      border: 1.5px solid rgba(66,153,225,0.3);
+      border-radius: 16px; padding: 20px 24px;
+    }
+    .info-box h4 { font-size: 14px; font-weight: 700; color: #1a5276; margin-bottom: 8px; }
+    .info-box p, .info-box li { font-size: 13px; color: #1f618d; line-height: 1.8; }
+    .info-box ul { padding-left: 18px; }
+
+    /* ── OPTIMIZATION BOX ── */
+    .optim-box {
+      background: linear-gradient(135deg, var(--grad1), var(--grad2));
+      border-radius: 20px; padding: 32px; color: #fff; text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .optim-box::before { content: '🚀'; position: absolute; right: 20px; bottom: 10px; font-size: 80px; opacity: 0.1; }
+    .optim-box h3 { font-size: 22px; font-weight: 900; margin-bottom: 12px; }
+    .optim-box p { font-size: 15px; opacity: 0.92; line-height: 1.8; }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── FOOTER ── */
+    .footer {
+      background: var(--text-dark); color: rgba(255,255,255,0.6);
+      text-align: center; padding: 32px 20px; font-size: 13px; line-height: 1.8;
+    }
+    .footer span { color: #f7971e; font-weight: 700; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      .hero { min-height: 260px; padding: 40px 20px 60px; }
+      .main { padding: 32px 14px 60px; }
+      .card, .float-bar-wrap { padding: 20px 18px; }
+      .section-header { margin-top: 40px; }
+      .prop-name { min-width: 110px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── HERO ─── -->
+<section class="hero ripple-container">
+  <div class="hero-badge">🔥 Octane Render · 재질 & 렌더세팅</div>
+  <h1>Octane <span>재질</span> &<br><span>렌더세팅</span> 노트</h1>
+  <p>Materials · Render Modes · Sample Settings · 최적화 전략</p>
+  <svg class="hero-wave" viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#fff8f0"/>
+  </svg>
+</section>
+
+<!-- ─── NAV ─── -->
+<nav class="nav-wrap">
+  <div class="nav">
+    <a href="#float">🎚️ Float & 노드</a>
+    <a href="#diffuse">🟫 Diffuse</a>
+    <a href="#glossy">✨ Glossy</a>
+    <a href="#metallic">🔩 Metallic</a>
+    <a href="#specular">💎 Specular</a>
+    <a href="#render-setting">⚙️ 렌더세팅</a>
+    <a href="#render-mode">🎬 렌더모드</a>
+    <a href="#optimize">🚀 최적화</a>
+  </div>
+</nav>
+
+<!-- ─── MAIN ─── -->
+<main class="main">
+
+  <!-- FLOAT & NODES -->
+  <div id="float" class="section-header reveal">
+    <div class="section-num">🎚️</div>
+    <div class="section-title">Float & 기본 노드 <small>수치 표현 방식 + 이미지/색상 노드</small></div>
+  </div>
+
+  <div class="float-bar-wrap reveal">
+    <div class="float-bar-title">Float — 0~1 수치로 효과의 세기를 표현</div>
+    <div class="float-bar"></div>
+    <div class="float-markers">
+      <span>0</span><span>0.1</span><span>0.5</span><span>0.9</span><span>1</span>
+    </div>
+    <div class="float-descs">
+      <span>검정색</span><span></span><span>회색 계열</span><span></span><span>흰색</span>
+    </div>
+    <div class="node-row">
+      <div class="node-pill ripple-container">
+        <strong>이미지 넣을 때</strong>
+        Image Texture 노드 사용 — 옥테인에서 이미지 사용 시 무조건 이 노드!
+      </div>
+      <div class="node-pill ripple-container">
+        <strong>색상 넣을 때</strong>
+        RGB Spectrum 노드 사용 — 단순 색상값 입력할 때
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top:16px;">
+      <h4>⚠️ 옥테인에서 이미지 사용 시 규칙</h4>
+      <p>옥테인으로 이미지를 사용해서 렌더할 때는 <strong>무조건 Image Texture 노드</strong>를 사용해야 합니다!</p>
+    </div>
+  </div>
+
+  <!-- DIFFUSE -->
+  <div id="diffuse" class="section-header reveal">
+    <div class="section-num">1</div>
+    <div class="section-title">Diffuse 메터리얼 <small>반사가 전혀 없는 매트한 재질</small></div>
+  </div>
+  <div class="card reveal" style="margin-bottom:14px;">
+    <p style="font-size:14px; color:var(--text-mid); line-height:1.8;">
+      반사가 전혀 없는 완전 매트한 재질입니다. <strong>실사 표현 시에는 현실에 존재할 수 없는 재질</strong>이지만,
+      각 채널이 어떻게 동작하는지 배우기에 가장 좋은 기본 재질입니다.
+    </p>
+  </div>
+
+  <div class="prop-list reveal">
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Diffuse</div>
+      <div class="prop-desc">
+        물체 고유의 색상
+        <div class="sub">= Color, Base Color, Albedo 라고도 부름</div>
+      </div>
+    </div>
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Roughness</div>
+      <div class="prop-desc">표면의 거칠기 — 0에 가까울수록 매끈, 1에 가까울수록 거침</div>
+    </div>
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Bump</div>
+      <div class="prop-desc">
+        <strong>흑백 이미지</strong>로 오브젝트 표면을 요철처럼 왜곡시켜 보이는 기능
+        <div class="sub">🔸 실제로 지오메트리를 왜곡시키지는 않음 — 시각적 속임수</div>
+      </div>
+    </div>
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Normal</div>
+      <div class="prop-desc">
+        <strong>특수한 이미지(Normal Map)</strong>로 표면을 왜곡시켜 보이는 기능
+        <div class="sub">🔸 실제로 지오메트리를 왜곡시키지는 않음</div>
+      </div>
+    </div>
+    <div class="prop-item ripple-container" style="border-left-color: var(--grad3);">
+      <div class="prop-name">Displacement</div>
+      <div class="prop-desc">
+        <strong>흑백 이미지로 오브젝트 표면을 실제로 왜곡</strong>시키는 기능
+        <div class="sub">
+          🔸 기본 렌더러와 다르게 옥테인은 면이 많이 없어도 적용 가능<br>
+          🔸 노이즈나 다른 이미지 합성 시에는 추가 작업 필요<br>
+          🔸 <strong>LOD (Level of Detail)</strong> 수치 조절로 해상도 높임 → 권장값: <kbd>512</kbd> ~ <kbd>1024</kbd>
+        </div>
+      </div>
+    </div>
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Opacity</div>
+      <div class="prop-desc">
+        투명도 (Alpha와 동일한 기능)
+        <div class="sub">흰색 부분 = Opacity 100% (불투명) / 검정 부분 = Opacity 0% (완전 투명)</div>
+      </div>
+    </div>
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Transmission</div>
+      <div class="prop-desc">
+        빛의 투과에 관련된 기능 — 빛을 받는 부분과 안 받는 부분의 색상 차등을 줄 때 사용
+        <div class="sub">🌿 사람 피부, 나뭇잎 만들 때 주로 사용</div>
+      </div>
+    </div>
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Emission</div>
+      <div class="prop-desc">
+        발광체를 만들 때 사용하는 기능
+        <div class="sub">💡 전구, 네온 등 빛을 방출하는 오브젝트 제작 시 활용</div>
+      </div>
+    </div>
+    <div class="prop-item ripple-container" style="border-left-color: #9b59b6;">
+      <div class="prop-name">Medium</div>
+      <div class="prop-desc">
+        빛의 흡수 · 산란에 관련된 기능 (우유, 연기, 피부 등 내부가 있는 재질)
+        <div class="sub">
+          설정 순서: <strong>① Diffuse 색상 → 검정</strong> · <strong>② Transmission → 흰색 or 색상</strong> 입력<br>
+          그 후 Medium 노드에서 Density · Absorption · Scattering 수치 조절<br>
+          <br>
+          🔸 <strong>Absorption (흡수)</strong>: 넣은 색상의 보색이 표현됨 → Invert Absorption 사용 시 넣은 색상 그대로 표현<br>
+          🔸 <strong>Scattering (산란)</strong>: 빛을 얼마나 복잡하게 튕겨낼지 결정 → 흑백 이미지 입력
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSY -->
+  <div id="glossy" class="section-header reveal">
+    <div class="section-num">2</div>
+    <div class="section-title">Glossy 메터리얼 <small>반사가 있는 일반적인 재질</small></div>
+  </div>
+  <div class="prop-list reveal">
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Specular</div>
+      <div class="prop-desc">반사의 세기를 조절하는 기능 — 흑백 텍스처 활용</div>
+    </div>
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Anisotropy</div>
+      <div class="prop-desc">
+        방향성이 있는 거칠기 표현
+        <div class="sub">⚔️ 다마스커스 칼, 캡틴아메리카 방패 같은 느낌<br>방식: Beckmann · GGX · Anisotropy</div>
+      </div>
+    </div>
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Film Layer</div>
+      <div class="prop-desc">
+        표면에 필름(박막) 효과를 적용하는 기능
+        <div class="sub">🪲 똥파리 날개 같은 무지개빛 반사를 만들 때 사용</div>
+      </div>
+    </div>
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Sheen Layer</div>
+      <div class="prop-desc">
+        새틴 · 고급 원단 재질 느낌의 거칠기 표현
+        <div class="sub">👗 벨벳, 새틴 같은 패브릭 재질 제작 시 활용</div>
+      </div>
+    </div>
+    <div class="prop-item ripple-container">
+      <div class="prop-name">Index (IOR)</div>
+      <div class="prop-desc">굴절율 조절 — Index of Refraction</div>
+    </div>
+  </div>
+
+  <!-- METALLIC / SPECULAR / ETC -->
+  <div id="metallic" class="section-header reveal">
+    <div class="section-num">3~</div>
+    <div class="section-title">재질 종류 한눈에 보기 <small>Metallic · Specular · Universal 외</small></div>
+  </div>
+  <div class="grid-2 reveal">
+    <div class="mat-card mat-diffuse ripple-container" data-icon="🪨">
+      <h4>🟫 Diffuse</h4>
+      <div class="mat-sub">매트한 재질 · 반사 없음</div>
+      <ul>
+        <li>실사에서 존재하지 않는 재질</li>
+        <li>각 채널 학습의 기본</li>
+        <li>Color · Roughness · Bump · Normal · Displacement · Opacity · Transmission · Emission · Medium</li>
+      </ul>
+    </div>
+    <div class="mat-card mat-glossy ripple-container" data-icon="✨">
+      <h4>✨ Glossy</h4>
+      <div class="mat-sub">반사 있는 일반 재질</div>
+      <ul>
+        <li>플라스틱, 페인트, 일반 표면</li>
+        <li>Specular · Anisotropy · Film Layer · Sheen Layer · IOR</li>
+      </ul>
+    </div>
+    <div class="mat-card mat-metallic ripple-container" data-icon="🔩">
+      <h4>🔩 Metallic</h4>
+      <div class="mat-sub">금속 재질</div>
+      <ul>
+        <li>금속 특유의 반사 표현</li>
+        <li>Specular Map으로 반사 세기 조절</li>
+      </ul>
+    </div>
+    <div class="mat-card mat-specular ripple-container" data-icon="💎">
+      <h4>💎 Specular</h4>
+      <div class="mat-sub">유리 재질</div>
+      <ul>
+        <li>굴절과 투과가 핵심</li>
+        <li>PMC 렌더 모드와 궁합 최고</li>
+      </ul>
+    </div>
+  </div>
+  <div class="info-box reveal" style="margin-top:16px;">
+    <h4>📋 기타 재질 타입</h4>
+    <ul>
+      <li><strong>Universal</strong> — 범용 재질, 대부분의 표면에 활용 가능</li>
+      <li><strong>Mix</strong> — 두 재질을 혼합</li>
+      <li><strong>Composite</strong> — 여러 재질 레이어 합성</li>
+      <li><strong>Hair</strong> — 헤어/퍼 전용 재질</li>
+      <li><strong>Toon</strong> — 툰/만화 스타일 재질</li>
+      <li><strong>Remove Unused Materials</strong> — 사용하지 않는 재질 정리 기능</li>
+    </ul>
+  </div>
+
+  <!-- RENDER SETTINGS -->
+  <div id="render-setting" class="section-header reveal">
+    <div class="section-num">⚙️</div>
+    <div class="section-title">옥테인 렌더세팅 <small>샘플 수 & 출력 설정</small></div>
+  </div>
+  <div class="card reveal">
+    <p style="font-size:14px; color:var(--text-mid); line-height:1.8; margin-bottom:20px;">
+      기존 C4D Output/Save 렌더세팅에 더해 <strong>옥테인 전용 렌더세팅</strong>을 추가로 설정해야 합니다.<br>
+      렌더 모드와 샘플 수(Sample Count)가 핵심입니다.
+    </p>
+    <table class="sample-table">
+      <thead>
+        <tr>
+          <th>용도</th>
+          <th>샘플 수 (권장)</th>
+          <th>비고</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>가렌더 (확인용)</td>
+          <td>
+            <div class="sample-nums">
+              <span class="sample-num ripple-container">50</span>
+              <span class="sample-num ripple-container">128</span>
+              <span class="sample-num ripple-container">256</span>
+              <span class="sample-num ripple-container">512</span>
+            </div>
+          </td>
+          <td style="font-size:12px; color:var(--text-light);">빠른 확인 목적</td>
+        </tr>
+        <tr>
+          <td>찐렌더 (최종 출력)</td>
+          <td>
+            <div class="sample-nums">
+              <span class="sample-num ripple-container">512</span>
+              <span class="sample-num ripple-container">1024</span>
+              <span class="sample-num ripple-container">2048</span>
+              <span class="sample-num ripple-container">4096</span>
+              <span class="sample-num ripple-container">8192</span>
+            </div>
+          </td>
+          <td style="font-size:12px; color:var(--text-light);">최종 납품 품질</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip-box reveal">
+    <h4>💡 실무 꿀팁: 노이즈 처리 전략</h4>
+    <p>샘플을 낮게 설정해 빠르게 렌더 후 → <strong>Neat Video</strong> 등 AI 노이즈 제거 툴로 후처리합니다.<br>
+    단, AI 노이즈 제거는 노이즈 부분을 <strong>뭉개기</strong> 때문에 퀄리티 한계가 있습니다. 납품 퀄리티가 중요한 씬은 샘플을 충분히 올려야 합니다.</p>
+  </div>
+
+  <div class="info-box reveal" style="margin-top:14px;">
+    <h4>🏭 렌더팜 (Render Farm)</h4>
+    <p>실무에서는 높은 샘플의 렌더를 <strong>렌더팜에 돈을 주고 외주</strong>를 맡기는 방식을 사용합니다.<br>
+    또한 <strong>멀티패스</strong> (한 장의 이미지를 여러 레이어로 세분화해 렌더) 기능을 활용하면 후보정 유연성이 높아집니다.</p>
+  </div>
+
+  <!-- RENDER MODES -->
+  <div id="render-mode" class="section-header reveal">
+    <div class="section-num">🎬</div>
+    <div class="section-title">옥테인 렌더 모드 <small>DL · PT · PMC · Photon Tracing</small></div>
+  </div>
+  <div class="grid-2 reveal">
+    <div class="render-mode-card rm-dl ripple-container">
+      <div class="rm-badge">01 · DL</div>
+      <div class="rm-name">Direct Lighting</div>
+      <div class="rm-sub">빛의 반사를 단방향으로만 계산</div>
+      <div class="rm-pros"><strong>장점</strong>렌더 속도가 빠름 — 가렌더 시 애용</div>
+      <div class="rm-cons" style="margin-top:8px;"><strong>단점</strong>퀄리티가 다소 낮을 수 있음 · 일부 재질(Diffuse+Transmission, Specular+Medium 등) 렌더 불가능</div>
+      <ul class="rm-depth-list">
+        <li>Specular Depth — 유리·메탈릭 관련 반사 계산 횟수</li>
+        <li>Diffuse Depth — 색상 관련 반사 계산 횟수</li>
+        <li>Glossy Depth — 일반 반사 계산 횟수</li>
+      </ul>
+    </div>
+    <div class="render-mode-card rm-pt ripple-container">
+      <div class="rm-badge">02 · PT</div>
+      <div class="rm-name">Path Tracing</div>
+      <div class="rm-sub">빛의 반사를 모든 방향으로 계산 — 가장 많이 쓰이는 모드</div>
+      <div class="rm-pros"><strong>장점</strong>렌더 퀄리티가 뛰어남</div>
+      <div class="rm-cons" style="margin-top:8px;"><strong>단점</strong>렌더링 속도가 느림</div>
+      <ul class="rm-depth-list">
+        <li>Diffuse Depth — 색상 관련 반사 계산 횟수</li>
+        <li>Specular Depth — DL의 Specular Depth + Glossy Depth 통합</li>
+        <li>Scatter Depth — Medium 재질 반사 계산 (미디움 미사용 시 0, 사용 시 기본값 8)</li>
+        <li>GI Clamp — 수치 1 or 10 고정 권장</li>
+      </ul>
+    </div>
+    <div class="render-mode-card rm-pmc ripple-container">
+      <div class="rm-badge">03 · PMC</div>
+      <div class="rm-name">PMC</div>
+      <div class="rm-sub">물리적으로 정확한 최고 품질 렌더</div>
+      <div class="rm-pros"><strong>장점</strong>빛의 굴절·투과에 대한 가장 높은 계산 능력 · 보석·유리 아트웍에 최적</div>
+      <div class="rm-cons" style="margin-top:8px;"><strong>단점</strong>PT보다 1.5~2배 느린 렌더 속도</div>
+      <ul class="rm-depth-list">
+        <li>3D 자동차 광고, 주얼리 렌더에 주로 사용</li>
+      </ul>
+    </div>
+    <div class="render-mode-card rm-photon ripple-container">
+      <div class="rm-badge">04</div>
+      <div class="rm-name">Photon Tracing</div>
+      <div class="rm-sub">광자 추적 방식 렌더</div>
+      <div class="rm-pros"><strong>특징</strong>특수한 광학 효과(코스틱 등)에 활용되는 방식</div>
+    </div>
+  </div>
+
+  <!-- OPTIMIZE -->
+  <div id="optimize" class="section-header reveal">
+    <div class="section-num">🚀</div>
+    <div class="section-title">렌더 최적화 전략 <small>최소 조건 · 최대 효율</small></div>
+  </div>
+  <div class="optim-box reveal ripple-container">
+    <h3>어떻게 하면 렌더 조건을 최적화해서<br>렌더링을 빠르게 돌릴 수 있을것인가?</h3>
+    <p><strong>최소한의 조건으로 최대의 효율</strong>을 뽑는 것이 실무 CG 아티스트의 핵심 역량입니다.<br>
+    씬에 맞는 렌더 모드 선택 · 적절한 샘플 수 · 멀티패스 활용 · 필요 시 렌더팜 외주를 전략적으로 조합하세요.</p>
+  </div>
+
+  <div class="grid-2 reveal" style="margin-top:16px;">
+    <div class="tip-box" style="margin-top:0;">
+      <h4>✅ 빠른 작업 워크플로우</h4>
+      <ul style="padding-left:16px;">
+        <li>가렌더: DL 모드 + 낮은 샘플로 빠르게 확인</li>
+        <li>최종: PT 또는 PMC + 고샘플</li>
+        <li>노이즈 있으면 Neat Video로 후처리</li>
+        <li>대형 프로젝트: 렌더팜 활용</li>
+      </ul>
+    </div>
+    <div class="warn-box" style="margin-top:0;">
+      <h4>⚠️ 주의: AI 노이즈 제거 남용 금지</h4>
+      <p>샘플을 너무 낮게 하고 AI 노이즈 제거에 의존하면 디테일이 뭉개져 결과물 퀄리티가 저하됩니다. 납품 기준에 맞는 적절한 샘플 수를 설정하세요.</p>
+    </div>
+  </div>
+
+</main>
+
+<!-- ─── FOOTER ─── -->
+<footer class="footer">
+  <p>🎨 Octane 재질 & 렌더세팅 수업노트</p>
+  <p style="margin-top:6px;">Made with ❤️ by <span>럭키</span></p>
+</footer>
+
+<script>
+  // ── RIPPLE ──
+  document.querySelectorAll('.ripple-container').forEach(el => {
+    el.addEventListener('click', function(e) {
+      const rect = this.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 2;
+      const x = e.clientX - rect.left - size / 2;
+      const y = e.clientY - rect.top - size / 2;
+      const ripple = document.createElement('span');
+      ripple.classList.add('ripple');
+      ripple.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px;`;
+      this.appendChild(ripple);
+      ripple.addEventListener('animationend', () => ripple.remove());
+    });
+  });
+
+  // ── SCROLL REVEAL ──
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        entry.target.querySelectorAll('.prop-item, .mat-card, .render-mode-card, .node-pill, .step').forEach((child, i) => {
+          child.style.transitionDelay = `${i * 0.06}s`;
+        });
+      }
+    });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // ── NAV ACTIVE ──
+  const sections = document.querySelectorAll('div[id]');
+  const navLinks = document.querySelectorAll('.nav a');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(sec => { if (window.scrollY >= sec.offsetTop - 100) current = sec.id; });
+    navLinks.forEach(a => {
+      const active = a.getAttribute('href') === '#' + current;
+      a.style.color = active ? 'var(--grad2)' : '';
+      a.style.borderBottomColor = active ? 'var(--grad2)' : 'transparent';
+    });
+  });
+</script>
+</body>
+</html>
